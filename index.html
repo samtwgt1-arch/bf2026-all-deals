@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026 黑五優惠全網情報站</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#2d3646;
+    --text:#e6edf3; --muted:#8b98a9; --accent:#f0883e; --live:#3fb950; --ended:#f85149; --note:#d29922;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Microsoft JhengHei","Noto Sans TC",-apple-system,sans-serif;line-height:1.6;padding-bottom:60px}
+  header{background:linear-gradient(135deg,#1a1040 0%,#0d1117 60%),#0d1117;border-bottom:1px solid var(--border);padding:28px 20px 20px;text-align:center}
+  header h1{font-size:1.7rem;letter-spacing:1px}
+  header h1 .bf{color:var(--accent)}
+  .sub{color:var(--muted);font-size:.9rem;margin-top:6px}
+  .countdown{display:inline-block;margin-top:10px;background:var(--panel2);border:1px solid var(--border);border-radius:20px;padding:4px 16px;font-size:.85rem;color:var(--accent)}
+  .toolbar{max-width:1100px;margin:16px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .toolbar input[type=text]{flex:1 1 240px;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 14px;font-size:.95rem}
+  .toolbar select{background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:.9rem}
+  .tabs{max-width:1100px;margin:14px auto 4px;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
+  .tab{background:var(--panel);border:1px solid var(--border);color:var(--muted);border-radius:18px;padding:5px 14px;font-size:.85rem;cursor:pointer;user-select:none}
+  .tab.on{background:var(--accent);color:#111;border-color:var(--accent);font-weight:bold}
+  .stats{max-width:1100px;margin:8px auto;padding:0 16px;color:var(--muted);font-size:.85rem}
+  #grid{max-width:1100px;margin:0 auto;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;transition:border-color .15s}
+  .card:hover{border-color:var(--accent)}
+  .card.ended{opacity:.55}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .vendor{font-weight:bold;font-size:1.02rem;color:var(--accent)}
+  .badge{font-size:.72rem;padding:2px 10px;border-radius:10px;white-space:nowrap;font-weight:bold}
+  .badge.live{background:rgba(63,185,80,.15);color:var(--live);border:1px solid var(--live)}
+  .badge.ended{background:rgba(248,81,73,.12);color:var(--ended);border:1px solid var(--ended)}
+  .badge.note{background:rgba(210,153,34,.12);color:var(--note);border:1px solid var(--note)}
+  .title{font-size:.95rem;font-weight:bold}
+  .cat{font-size:.72rem;color:var(--muted);background:var(--panel2);border-radius:8px;padding:1px 8px;align-self:flex-start}
+  .offer{font-size:.88rem;white-space:pre-line}
+  .period{font-size:.82rem;color:#79c0ff}
+  .note{font-size:.8rem;color:var(--muted);border-top:1px dashed var(--border);padding-top:6px}
+  .link{margin-top:auto}
+  .link a{color:var(--accent);text-decoration:none;font-size:.85rem}
+  .link a:hover{text-decoration:underline}
+  footer{max-width:1100px;margin:30px auto 0;padding:0 16px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);padding-top:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🖤 2026 <span class="bf">黑五</span>優惠全網情報站</h1>
+  <div class="sub">黑色星期五 11/27（五）｜網購星期一 11/30（一）｜Travel Tuesday 12/1（二）</div>
+  <div class="countdown" id="cd"></div>
+</header>
+
+<div class="toolbar">
+  <input type="text" id="q" placeholder="🔍 搜尋廠商、商品、優惠碼…">
+  <select id="sort">
+    <option value="cat">依分類排序</option>
+    <option value="status">進行中優先</option>
+  </select>
+</div>
+<div class="tabs" id="tabs"></div>
+<div class="stats" id="stats"></div>
+<div id="grid"></div>
+<footer id="foot"></footer>
+
+<script>
+let DATA=null;
+const CAT_ORDER=["tw_ecom","tw_physical","costco","overseas","ai_saas","gaming","travel","learning"];
+let curCat="all";
+
+async function init(){
+  const r=await fetch('data/deals.json?_='+Date.now());
+  DATA=await r.json();
+  renderTabs();render();
+  const cm=new Date('2026-11-30T23:59:00+08:00').getTime();
+  setInterval(()=>{
+    const d=cm-Date.now();
+    document.getElementById('cd').textContent = d>0
+      ? `⏳ 網購星期一倒數：${Math.floor(d/864e5)} 天 ${Math.floor(d%864e5/36e5)} 小時 ${Math.floor(d%36e5/6e4)} 分`
+      : '🛒 Cyber Monday 已結束，留意各平台最後關頭加碼';
+  },1000);
+}
+function renderTabs(){
+  const t=document.getElementById('tabs');
+  const mk=(k,label)=>{const e=document.createElement('span');e.className='tab'+(k===curCat?' on':'');e.textContent=label;e.onclick=()=>{curCat=k;renderTabs();render();};return e;};
+  t.appendChild(mk('all','全部'));
+  CAT_ORDER.forEach(k=>t.appendChild(mk(k,DATA.categories[k])));
+}
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  const sort=document.getElementById('sort').value;
+  let list=DATA.deals.filter(d=>(curCat==='all'||d.cat===curCat)&&(!q||(d.vendor+d.title+d.offer+d.note+d.period).toLowerCase().includes(q)));
+  if(sort==='status')list=list.slice().sort((a,b)=>({live:0,note:1,ended:2})[a.status]-({live:0,note:1,ended:2})[b.status]);
+  const g=document.getElementById('grid');g.innerHTML='';
+  const slbl={live:'進行中',ended:'已結束',note:'備註'};
+  list.forEach(d=>{
+    const c=document.createElement('div');c.className='card'+(d.status==='ended'?' ended':'');
+    c.innerHTML=`<div class="top"><span class="vendor">${esc(d.vendor)}</span><span class="badge ${d.status}">${slbl[d.status]}</span></div>
+      <div class="title">${esc(d.title)}</div><span class="cat">${esc(DATA.categories[d.cat])}</span>
+      <div class="offer">${esc(d.offer)}</div>
+      <div class="period">📅 ${esc(d.period)}</div>
+      ${d.note?`<div class="note">💡 ${esc(d.note)}</div>`:''}
+      <div class="link"><a href="${esc(d.url)}" target="_blank" rel="noopener">前往官方頁面 ↗</a></div>`;
+    g.appendChild(c);
+  });
+  const live=list.filter(d=>d.status==='live').length;
+  document.getElementById('stats').textContent=`顯示 ${list.length} 筆優惠（進行中 ${live} 筆）｜ 資料更新：${DATA.updated}`;
+  document.getElementById('foot').innerHTML='資料來源：各平台官方活動頁、TVBS／卡優／自由 3C／applealmond 報導、Class Central、creditforstartups 等（2026/11/22–11/28 查證）。價格與檔期以各平台結帳頁公告為準；信用卡回饋多需事先登錄且限量。好市多每日清單另有<a href="https://samtwgt1-arch.github.io/costco-bf-2026/" style="color:var(--accent)">每日情報站</a>。';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+document.getElementById('q').addEventListener('input',render);
+document.getElementById('sort').addEventListener('change',render);
+init();
+</script>
+</body>
+</html>
