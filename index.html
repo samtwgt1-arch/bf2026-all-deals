@@ -82,6 +82,7 @@ async function init(){
 }
 function renderTabs(){
   const t=document.getElementById('tabs');
+  t.innerHTML='';
   const mk=(k,label)=>{const e=document.createElement('span');e.className='tab'+(k===curCat?' on':'');e.textContent=label;e.onclick=()=>{curCat=k;renderTabs();render();};return e;};
   t.appendChild(mk('all','全部'));
   CAT_ORDER.forEach(k=>t.appendChild(mk(k,DATA.categories[k])));
